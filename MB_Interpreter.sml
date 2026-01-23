@@ -1,62 +1,71 @@
+(*going stack based*)
+
 fun main args =
-    let exception InvalidInput
+    let
+	exception InvalidInput
 	exception MBSyntaxError
+	exception FileNotMBError		      
 
-		      (*Mimicking stack based feel*)
+	(*Mimicking stack based feel*)
 	exception StackOverflowException
+	exception StackUnderflowException
 		      
+	type Variable = (string * int)
 
-	datatype types = Whole of int
-		       | Tuple of types list
-		       | Bool of bool
 
-	datatype operations = Add of int * int
-			    | Subtract of int * int
-			    | Multiply of int * int
-			    | Div of int * int
-					 
-	val args = CommandLine.arguments()
+	datatype operations = ADD | SUB | MUL | DIV | PUSH of int | POP
+
+	val stack = ref [0]
+
+	fun pushToStack x = let val old = !stack in stack := (x::old) end
+	val popFromStack = let val old = !stack in (stack := (tl old); hd old) end
 
 	(*GETTING INSTRUCTIONS*)
 	fun get_instructions name =
 	    let val ins = TextIO.openIn name
 		val content = TextIO.inputAll ins
-	    in
+	    in		
 		TextIO.closeIn ins;
 		String.tokens (fn x => x = #"\n") content
 	    end
 
-	val instructions = case args of [] => raise InvalidInput
-				      | _ => get_instructions (hd args)
+	val instructions = case args of [] => raise InvalidInput(*
+				      | _ =>  ADD FUNCTIONALITY FOR MAKING SURE THAT IT ONLY READS .MB FILES
 
-	fun evaluate s =
-	    let
-		val tokens = String.tokens (fn x => x = #" ") s
-		fun eval_num (x::y::[]) = (valOf(Int.fromString(x)), valOf(Int.fromString(y)))
-		  | eval_num _ = raise MBSyntaxError
+
+if #2(String.tokens (fn x => x = #".") args) = "mb"
+					     then get_instructions (hd args) else raise FileNotMBError*)
+					   | _ => get_instructions (hd args) 
+
+
+	fun evaluate (x::[]) = (case x of "ADD" => ADD
+				 | "SUB" => SUB
+				 | "MUL" => MUL
+				 | "DIV" => DIV
+				 | "POP" => POP
+				 | _ => raise MBSyntaxError)
+	  | evaluate (x::y::[]) = (case x of "PUSH" => PUSH (valOf(Int.fromString y))
+					   | _ => raise MBSyntaxError)
+	  | evaluate _ = raise MBSyntaxError
+					       
+				   (* THIS FUNCTION IS BROKEN, FIX IT
+	fun execute x::xs =
+	    let fun helper ins = if null (tl !stack) then raise StackUnderflowException
+			       else case evaluate x of ADD => pushToStack(popFromStack + popFromStack)
+						     | SUB => pushToStack(popFromStack - popFromStack)
+						     | MUL => pushToStack(popFromStack * popFromStack)
+						     | DIV => pushToStack(popFromStack div popFromStack)
+						     | PUSH X => pushToStack X
+						     | POP => (popFromStack; unit)
 	    in
-		case tokens of x::xs' => (case x of "Add" => Add (eval_num xs')
-						 | "Subtract" => Subtract (eval_num xs')
-						 | "Multiply" => Multiply (eval_num xs')
-						 | "Div" => Div (eval_num xs')
-						 | _ => raise MBSyntaxError)
-			    | _ => raise MBSyntaxError
-	    end
-
-	fun execute ins = let fun helper x = case evaluate x of
-						 Add (a, b) => a+b
-					       | Subtract (a, b) => b-a
-					       | Multiply (a, b) => a*b
-					       | Div (a, b) => (a div b)
-			  in
-			      case ins of [] => print("Program Executed Successfully\n\n\n\n")
-					| x::xs' => (print(Int.toString(helper x) ^ "\n"); execute xs')
-			  end
-
+		(helper x; execute xs)
+	    end*)
 
     in
-	execute instructions
-    end  
+	print ("Hello")
+    end
 
+	(*checking if file extension is .mb or not :)*)
 val _ = main (CommandLine.arguments())
 	     
+		     
