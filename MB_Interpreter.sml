@@ -1,5 +1,3 @@
-(*going stack based*)
-
 fun main args =
     let
 	exception InvalidInput
@@ -10,62 +8,64 @@ fun main args =
 	exception StackOverflowException
 	exception StackUnderflowException
 		      
-	type Variable = (string * int)
-
-
 	datatype operations = ADD | SUB | MUL | DIV | PUSH of int | POP
 
-	val stack = ref [0]
+	val stack = ref []
 
 	fun pushToStack x = let val old = !stack in stack := (x::old) end
-	val popFromStack = let val old = !stack in (stack := (tl old); hd old) end
+	fun popFromStack () = case !stack of
+			       [] => raise StackUnderflowException
+			     | x::xs' => (stack := xs'; x)
 
 	(*GETTING INSTRUCTIONS*)
 	fun get_instructions name =
-	    let val ins = TextIO.openIn name
+	    let val ins = (TextIO.openIn name) handle Io => raise InvalidInput
 		val content = TextIO.inputAll ins
 	    in		
 		TextIO.closeIn ins;
-		String.tokens (fn x => x = #"\n") content
+		String.tokens (fn x => x = #"\n" orelse x = #"\r") content
 	    end
 
-	val instructions = case args of [] => raise InvalidInput(*
-				      | _ =>  ADD FUNCTIONALITY FOR MAKING SURE THAT IT ONLY READS .MB FILES
-
-
-if #2(String.tokens (fn x => x = #".") args) = "mb"
-					     then get_instructions (hd args) else raise FileNotMBError*)
-					   | _ => get_instructions (hd args) 
-
-
-	fun evaluate (x::[]) = (case x of "ADD" => ADD
-				 | "SUB" => SUB
-				 | "MUL" => MUL
-				 | "DIV" => DIV
-				 | "POP" => POP
-				 | _ => raise MBSyntaxError)
-	  | evaluate (x::y::[]) = (case x of "PUSH" => PUSH (valOf(Int.fromString y))
-					   | _ => raise MBSyntaxError)
-	  | evaluate _ = raise MBSyntaxError
-					       
-				   (* THIS FUNCTION IS BROKEN, FIX IT
-	fun execute x::xs =
-	    let fun helper ins = if null (tl !stack) then raise StackUnderflowException
-			       else case evaluate x of ADD => pushToStack(popFromStack + popFromStack)
-						     | SUB => pushToStack(popFromStack - popFromStack)
-						     | MUL => pushToStack(popFromStack * popFromStack)
-						     | DIV => pushToStack(popFromStack div popFromStack)
-						     | PUSH X => pushToStack X
-						     | POP => (popFromStack; unit)
-	    in
-		(helper x; execute xs)
-	    end*)
+	val instructions =
+	    let (*Checking if file extension is .mb or not*)
+		val extension = (hd (tl(String.tokens (fn x => x = #".") (hd args))))
+				handle Empty => raise InvalidInput
+	    in if extension = "mb" then get_instructions (hd args)
+	       else raise FileNotMBError
+	    end
+			       
+	fun evaluate tokens = case tokens of
+				  ["ADD"] => ADD
+				| ["SUB"] => SUB
+				| ["MUL"] => MUL
+				| ["DIV"] => DIV
+				| ["POP"] => POP
+				| ["PUSH", y] => (case Int.fromString y of
+						      SOME v => PUSH v
+						    | NONE => raise MBSyntaxError)
+				| _ => raise MBSyntaxError
+			
+	fun execute [] = print("\nStack:\n" ^ (String.concatWith "\n|\nv\n" (List.map Int.toString (!stack))) ^ "\n\nProgram Executed Successfully.\n\n")
+	  | execute (l::ls) =
+	    let val opType = evaluate (String.tokens (fn x => Char.isSpace x) l)
+	    in (case opType of
+		    ADD => let val v2 = popFromStack() val v1 = popFromStack()
+			   in pushToStack(v1 + v2) end
+		  | SUB => let val v2 = popFromStack() val v1 = popFromStack()
+			   in pushToStack(v1 - v2) end
+		  | MUL => let val v2 = popFromStack() val v1 = popFromStack()
+			   in pushToStack(v1 * v2) end
+		  | DIV => let val v2 = popFromStack() val v1 = popFromStack()
+			   in pushToStack(v1 div v2) end
+		  | PUSH X => pushToStack X
+		  | POP => (popFromStack(); ()));
+	       execute ls
+	    end
 
     in
-	print ("Hello")
+	execute instructions handle
+	StackUnderflowException => print "Error: Stack Underflow \n"
+	| MBSyntaxError => print "Error: Syntax Error\n"
     end
 
-	(*checking if file extension is .mb or not :)*)
 val _ = main (CommandLine.arguments())
-	     
-		     
