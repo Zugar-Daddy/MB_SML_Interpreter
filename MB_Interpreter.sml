@@ -45,7 +45,7 @@ fun main args =
 						    | NONE => raise MBSyntaxError)
 				| _ => raise MBSyntaxError
 			
-	fun execute [] = print("\nStack:\n" ^ (String.concatWith "\n|\nv\n" (List.map Int.toString (!stack))) ^ "\n\nProgram Executed Successfully.\n\n")
+	fun execute [] = print("\nStack:\n" ^ (String.concatWith "\n||\n" (List.map Int.toString (!stack))) ^ "\n\nProgram Executed Successfully.\n\n")
 	  | execute (l::ls) =
 	    let val opType = evaluate (String.tokens (fn x => Char.isSpace x) l)
 	    in (case opType of
@@ -64,8 +64,9 @@ fun main args =
 
     in
 	execute instructions handle
-	StackUnderflowException => print "Error: Stack Underflow \n"
-	| MBSyntaxError => print "Error: Syntax Error\n"
+	StackUnderflowException => print "\nError: Stack Underflow \n"
+	| MBSyntaxError => print "\nError: Syntax Error\n"
+	| FileNotMBError =>  print "\nError: File extension not .mb\n"
     end
 
 val _ = main (CommandLine.arguments())
